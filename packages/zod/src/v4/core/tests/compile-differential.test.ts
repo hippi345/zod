@@ -891,6 +891,17 @@ test("a coercing object key cannot materialize an absent key", () => {
   differential(z.object({ a: z.string(), k: z.coerce.string() }), [{ a: "x" }, { a: "x", k: 5 }]);
 });
 
+test("an optional under an intersection or z.success() keeps its key required", () => {
+  // neither wrapper declares `optin`
+  const inter = z.object({ a: z.intersection(z.string().optional(), z.string().optional()) });
+  const success = z.object({ a: z.success(z.string().optional()) });
+  differential(inter, [{}, { a: undefined }, { a: "x" }, { a: 1 }]);
+  differential(success, [{}, { a: undefined }, { a: "x" }, { a: 1 }]);
+  expect(z.validate(compile(success), {})).toBe(false);
+  expect(success.safeParse({}, { jitless: true }).success).toBe(false);
+  expect(inter.safeParse({}, { jitless: true }).success).toBe(false);
+});
+
 test("a thenable predicate throws rather than rejecting", () => {
   // `isAsyncFunction` is syntactic, so a plain function returning a promise reaches the codegen. The interpreter throws $ZodAsyncError for it — returning INVALID instead is a bail-out, and a union reads a bail-out as a rejected branch and answers with a later one. Routed through differential() precisely so assertUnionSound sees it; the previous bespoke helper skipped that and is why this shipped.
   differential(
