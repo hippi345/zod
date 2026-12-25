@@ -652,6 +652,16 @@ function convertBaseSchema(schema: JSONSchema.JSONSchema, ctx: ConversionContext
           looseRecords.push(z.looseRecord(keySchema, patternValue));
         }
 
+        const propertyKeys = Object.keys(shape);
+        const patterns = patternKeys.map((p) => new RegExp(p));
+
+        if (additionalSchema) {
+          const additionalKey = z
+            .string()
+            .refine((key) => !propertyKeys.includes(key) && !patterns.some((regex) => regex.test(key)));
+          looseRecords.push(z.looseRecord(additionalKey, additionalSchema));
+        }
+
         // Build intersection: object schema + all pattern property records
         const schemasToIntersect: ZodType[] = [];
         if (Object.keys(shape).length > 0) {
@@ -675,8 +685,6 @@ function convertBaseSchema(schema: JSONSchema.JSONSchema, ctx: ConversionContext
 
         // When additionalProperties is false, reject keys that are neither defined in properties nor matched by any patternProperty.
         if (schema.additionalProperties === false) {
-          const propertyKeys = Object.keys(shape);
-          const patterns = patternKeys.map((p) => new RegExp(p));
           const basePatternSchema = zodSchema;
           zodSchema = zodSchema.check((payload) => {
             if (!isPlainObject(payload.value)) return;

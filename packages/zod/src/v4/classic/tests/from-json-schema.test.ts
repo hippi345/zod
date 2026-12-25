@@ -813,6 +813,23 @@ test("patternProperties with additionalProperties false", () => {
   expect(() => schema.parse({ S_name: 1 })).toThrow();
 });
 
+test("patternProperties with additionalProperties schema", () => {
+  const schema = fromJSONSchema({
+    type: "object",
+    properties: {
+      id: { type: "number" },
+    },
+    patternProperties: {
+      "^flag_": { type: "boolean" },
+    },
+    additionalProperties: { type: "string" },
+  });
+  expect(schema.parse({ id: 1, flag_a: true, region: "eu" })).toEqual({ id: 1, flag_a: true, region: "eu" });
+  expect(schema.safeParse({ region: 42 }).success).toBe(false);
+  expect(schema.safeParse({ flag_a: "yes" }).success).toBe(false);
+  expect(schema.safeParse({ id: "1" }).success).toBe(false);
+});
+
 test("patternProperties and properties with additionalProperties false", () => {
   const schema = fromJSONSchema({
     type: "object",
